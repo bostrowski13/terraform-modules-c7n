@@ -1,0 +1,8 @@
+queue_url: ${sqs_queue_url}
+role: ${c7n_iam_role}
+memory: ${c7n_lambda_memory}
+lambda_tags: ${tags}
+
+## Might need these if lambda needs to run in VPC
+# security_groups: [array of strings]
+# subnets: [array of strings]
