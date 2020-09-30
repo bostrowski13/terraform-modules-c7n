@@ -1,0 +1,32 @@
+policies:
+  - name: iam-policy-unused
+    resource: iam-policy
+    description: |
+      Checks if IAM policy is in use (neither attached to any roles nor used as a permissions boundary)
+    comments: |
+      Checks if IAM policy is in use (neither attached to any roles nor used as a permissions boundary)
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - type: unused
+    actions:
+      # - type: delete
+      - type: notify
+        slack_template: slack
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Unused IAM Policies"
+        action_desc: |
+            ACTION TAKEN - Terminate resources.  This is to notify you that the resources
+            contained in this list have been terminated and/or removed as part of a cleanup process
+            within the account listed.
+            The IAM Policies contained in this list have been removed because they are unused.
+            It is the current policy to clean up unused resources in AWS.

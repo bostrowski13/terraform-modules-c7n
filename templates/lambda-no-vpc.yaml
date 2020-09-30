@@ -1,0 +1,37 @@
+policies:
+  - name: lambda-no-vpc
+    resource: lambda
+    description: |
+      Lambda Function Null or Misconfigured VPC Audit
+    comments: |
+      Retrieve list of all lambda functions that aren't associated with a VPC or correctly configured
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - or:
+        - VpcConfig: empty
+        - type: value
+          key: VpcConfig.VpcId
+          value: null
+        - type: value
+          key: VpcConfig.SubnetIds
+          value: null
+        - type: value
+          key: VpcConfig.SecurityGroupIds
+          value: null
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Lambda functions that aren't in a VPC or have misconfigured VPC settings"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.

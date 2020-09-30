@@ -1,0 +1,36 @@
+policies:
+  - name: activate-cloudfront-waf
+    resource: distribution
+    description: |
+      Cloudfront WAF Enabled Policy
+    comments: |
+      Activies Cloudfront WAF if its not enabled and send notification of
+      the action to the slack channel
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(12 hours)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - Status: Deployed
+      - WebACLId: empty
+    actions:
+    #   - type: set-waf
+    #     web-acl: global-default
+    #     state: true
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Cloudfront WAF is NOT enabled for this account"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.
+            Cloundfront WAF (web application firewall) should be enabled to help protect
+            web applications or APIs against common web exploits that may affect availability,
+            compromise security, or consume excessive resources.
+            Per AWS Well Architected practices, Cloudfront WAF should be enabled.

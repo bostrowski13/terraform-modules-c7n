@@ -1,0 +1,35 @@
+policies:
+  - name: vpc-flow-logs-enabled
+    resource: vpc
+    description: |
+      VPC Flowlogs Enabled Audit
+    comments: |
+      Audit that VPC Flowlogs are enabled, and if not, enable them
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - not:
+        - type: flow-logs
+          enabled: true
+          log-group: empty
+          set-op: or
+          op: equal
+          traffic-type: all
+          status: active
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "VPC Flow Los(s) Not Set Up Properly"
+        action_desc: |
+          Actions Taken:  Notifiation only.  This is to notify you that that the resources
+          contained in this list are in violation of the current governance policy.
+          VPC Flow Logs are not setup or configured properly for the reousrces in this list.

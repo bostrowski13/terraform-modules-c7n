@@ -1,0 +1,34 @@
+policies:
+  - name: rds-terminate-unencrypted-public
+    description: |
+      RDS Instance Terminate Unencrypted or Public Policy
+    comments: |
+      Terminates all RDS DB Instances that are unencrypted or publicly available
+    resource: rds
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - or:
+          - StorageEncrypted: false
+          - PubliclyAccessible: true
+    actions:
+      # - type: delete
+      #   skip-snapshot: true
+      - type: notify
+        slack_template: slack
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Terminate all unencrypted or publicly available RDS instances."
+        action_desc: |
+            ACTION TAKEN - Terminate resources.  This is to notify you that the resources
+            contained in this list have been terminated and/or removed as part of a cleanup process
+            within the account listed.
+            RDS Instances cannot be publicly facing and cannot be unencrypted.

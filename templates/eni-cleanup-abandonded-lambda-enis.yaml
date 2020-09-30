@@ -1,0 +1,48 @@
+# Ref: https://cloudcustodian.io/docs/aws/resources/eni.html
+policies:
+  - name: eni-cleanup-abandonded-lambda-enis
+    resource: eni
+    description: |
+      ENI Cleanup Available Abandoned Lambda ENIs
+    comment: |
+      Find abandoned Lambda VPC ENIs and clean them up after x days
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(6 hours)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - Status: available
+      - type: value
+        op: glob
+        key: Description
+        value: "AWS Lambda VPC ENI*"
+      - "tag:custodian_status": absent
+    actions:
+      - type: mark-for-op
+        tag: custodian_status
+        msg: "Orphaned Lambda VPC ENI: {op}@{action_date}"
+        op: delete
+        days: 1
+
+  - name: delete-marked-enis
+    comment: Delete flagged ENIs that have not been cleaned up naturally
+    resource: eni
+    filters:
+      - type: marked-for-op
+        tag: custodian_status
+        op: delete
+    actions:
+      - type: delete
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "ENI Cleanup of Unused ENIs from Deleted Lambda Functions"
+        action_desc: |
+            ACTION TAKEN - Cleanup unused resources.  This is to notify you that the resources
+            contained in this list have been removed as part of a cleanup process within the account listed.

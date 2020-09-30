@@ -1,0 +1,31 @@
+policies:
+  - name: dynamodb-table-inactive
+    resource: dynamodb-table
+    description: |
+      DynamoDB Table Inactive Audit
+    comments: |
+      Retrieve list of all DynamoDB Tables that are not active
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - not:
+        - type: value
+          key: TableStatus
+          value: ACTIVE
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "DynamoDB Tables that are not active"
+        action_desc: |
+          Actions Taken:  Notifiation only.  This is to notify you that that the resources
+          contained in this list are in violation of the current governance policy.
+

@@ -1,0 +1,37 @@
+policies:
+  - name: s3-no-acl-audit
+    resource: s3
+    description: |
+      S3 Bucket No Bucket ACL Audit
+    comments: |
+      Retrieve list of all s3 buckets that don't have an ACL defined for the bucket
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - type: value
+        key: Acl
+        value: null
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "S3 Buckets that don't have an ACL defined for the bucket."
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.
+            The resource do not have any ACL associated with the bucket.
+            To fix this, use the appropriate value for the ACL in your IaC tooling.
+            NOTE that at this time, "public" is NEVER an acceptable ACL.
+            For more information, see the following documentation.
+            https://aws.amazon.com/blogs/security/iam-policies-and-bucket-policies-and-acls-oh-my-controlling-access-to-s3-resources/
+            https://www.terraform.io/docs/providers/aws/r/s3_bucket.html
+
+  # action should be to force private

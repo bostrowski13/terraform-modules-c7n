@@ -1,0 +1,30 @@
+policies:
+  - name: iam-role-service-limit-audit
+    resource: iam-role
+    description: |
+      IAM Role Service Limit Audit
+    comment: |
+      Periodically check IAM Role service limit
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(4 hours)"
+      timeout: 300
+    filters:
+      - not:
+        - "tag:Name": "ATagThatNoOneShouldEverUse"
+      - type: value
+        value_type: resource_count
+        op: gt
+        value: 175
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "S3 Bucket Resource Limit At or Near Capacity"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that S3 Buckets resources are
+            near or at the resource limit in this account.  Please raise the limit or clean up unused resources.

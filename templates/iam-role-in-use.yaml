@@ -1,0 +1,33 @@
+policies:
+  - name: iam-role-in-use
+    resource: iam-role
+    description: |
+      Checks if IAM roles are used (Checks for usage on EC2, Lambda, ECS only)
+    comments: |
+      Checks if IAM roles are used (Checks for usage on EC2, Lambda, ECS only)
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - type: used
+        state: true
+    actions:
+      # - type: delete
+      - type: notify
+        slack_template: slack
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Unused IAM Roles for EC2, Lambda, and ECS"
+        action_desc: |
+            ACTION TAKEN - Terminate resources.  This is to notify you that the resources
+            contained in this list have been terminated and/or removed as part of a cleanup process
+            within the account listed.
+            The IAM Roles contained in this list have been removed because they are unused.
+            It is the current policy to clean up unused resources in AWS.

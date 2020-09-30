@@ -1,0 +1,44 @@
+policies:
+  - name: rds-cluster-base-1-practices
+    resource: aws.rds-cluster
+    description: |
+      RDS Cluster Base 1 Standards Audit
+    comments: |
+      Finds all RDS Clusters that do not meet base practice standards for deployment, including...
+        -AvailabilityZones is empty
+        -BackupRetentionPeriod is empty
+        -DBSubnetGroup is empty
+        -DeletionProtection is false
+        -StorageEncrypted is false
+        -ScalingConfigurationInfo is empty
+        -VpcSecurityGroups is empty
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - or:
+          - AvailabilityZones: empty
+          - BackupRetentionPeriod: empty
+          - DBSubnetGroup: empty
+          - DeletionProtection: false
+          - StorageEncrypted: false
+          - ScalingConfigurationInfo: empty
+          - VpcSecurityGroups: empty
+    actions:
+      - type: notify
+        slack_template: slack
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "RDS Clusters that do not meet base practice standards"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.
+            The following fields needs to be defined and set accordinly.
+

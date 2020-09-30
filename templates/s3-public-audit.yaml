@@ -1,0 +1,33 @@
+policies:
+  - name: s3-public-audit
+    description: |
+      S3 Public Bucket Audit
+    comments: |
+      Send a notification when a public S3 bucket gets created
+    resource: s3
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+    filters:
+      - or:
+        - type: global-grants
+        - type: cross-account
+          everyone_only: true
+        # when 0.9.x is on JAPC
+        # - type: check-public-block
+        #   BlockPublicAcls: true
+        #   BlockPublicPolicy: true
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "A s3 Bucket with a public ACL has been created"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.
+            At present, public s3 buckets are not permitted.

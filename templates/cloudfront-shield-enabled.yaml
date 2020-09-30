@@ -1,0 +1,35 @@
+policies:
+  - name: activate-cloudfront-shield
+    resource: distribution
+    description: |
+      Cloudfront Shield Enabled Policy
+    comments: |
+      Activates Cloudfront Shield if its not enabled and send notification of
+      the action to the slack channel
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(12 hours)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+    - type: shield-enabled
+      state: false
+    actions:
+    # - type: set-shield
+    #   state: true
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Cloudfront Shield is NOT enabled for this account"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.
+            Cloundfront Sheidl should be enabled to act as a Distributed Denial of Service (DDoS)
+            protection service that safeguards applications to provide always-on detection
+            and automatic inline mitigations that minimize application downtime and latency.
+            Per AWS Well Architected practices, Cloudfront Shield should be enabled.

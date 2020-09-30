@@ -1,0 +1,33 @@
+policies:
+  - name: s3-object-lifecycle-policy-audit
+    resource: s3
+    description: |
+      S3 Bucket Object Lifecycle Policy Audit
+    comments: |
+      Retrieve list of all s3 buckets that don't have an object lifecycle rules in place
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 day)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - type: value
+        key: Lifecycle
+        value: null
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "S3 Buckets that do not have a lifecycle policy associated with objects in the bucket."
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.
+            The objects in the bucket do not have a current lifecycle policy associated with bucket.
+            For more information, see the following documentation.
+            https://docs.aws.amazon.com/AmazonS3/latest/user-guide/create-lifecycle.html
+            https://www.terraform.io/docs/providers/aws/r/s3_bucket.html

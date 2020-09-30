@@ -1,0 +1,35 @@
+policies:
+  - name: security-groups-unused
+    resource: security-group
+    description: |
+      Finds unused security groups and deletes them
+    comments: |
+      Finds unused security groups and deletes them
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - and:
+        - not:
+          - type: value
+            key: "GroupName"
+            value: "default"
+        - unused
+    actions:
+      - type: delete
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Unused Security Groups cleanup"
+        action_desc: |
+            ACTION TAKEN - Terminate resources.  This is to notify you that the resources
+            contained in this list have been terminated and/or removed as part of a cleanup process
+            within the account listed.
+            Unused security groups will be removed on a regular basis.

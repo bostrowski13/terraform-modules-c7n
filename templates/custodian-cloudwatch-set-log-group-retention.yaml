@@ -1,0 +1,20 @@
+policies:
+  - name: custodian-cloudwatch-set-log-group-retention
+    resource: log-group
+    description: |
+      Cloudwatch Log Group Custodian Log Group Policy
+    comments: |
+      Set the Retention on the Cloudwatch log groups for custodian lambdas
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 day)"
+      timeout: 300
+    filters:
+      - type: value
+        key: logGroupName
+        op: regex
+        value: ^\/aws\/lambda\/custodian\-.+$
+    actions:
+      - type: retention
+        days: 14

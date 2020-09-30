@@ -1,0 +1,29 @@
+policies:
+  - name: lambda-no-role
+    resource: lambda
+    description: |
+      Lambda Function Null Role Audit
+    comments: |
+      Retrieve list of all lambda function that don't have role
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - type: value
+        key: Role
+        value: null
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Lambda functions that don't have role"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.

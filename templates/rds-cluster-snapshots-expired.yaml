@@ -1,0 +1,33 @@
+policies:
+  - name: rds-cluster-snapshots-expired
+    resource: rds-cluster-snapshot
+    description: |
+      RDS DB Snapshot Retention Policy
+    comments: |
+      Finds all RDS DB Snapshots that are over 30 days old
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 day)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - type: age
+        days: 30
+        op: gt
+    # actions:
+    #   - delete
+    actions:
+      - type: notify
+        slack_template: slack
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "RDS DB Snapshots that are over 30 days old"
+        action_desc: |
+            ACTION TAKEN - Cleanup unused resources.  This is to notify you that the resources
+            contained in this list have been removed as part of a cleanup process within the account listed.
+            RDS DB Snapshots that are over 30 days old have been removed as part of this cleanup process.

@@ -1,0 +1,31 @@
+policies:
+  - name: lambda-memory-size-audit
+    resource: lambda
+    description: |
+      Lambda Function Memory Size Audit
+    comments: |
+      Retrieve list of all lambda functions that use more then 1024 MB of RAM (random-access memory)
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+        - type: value
+          key: "MemorySize"
+          value: 1024
+          op: greater-than
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Retrieve list of all lambda functions that use more then 1024 MB of RAM (random-access memory)"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.
+

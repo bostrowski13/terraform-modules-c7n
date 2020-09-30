@@ -1,0 +1,31 @@
+policies:
+  - name: apigw-rest-api-name-audit
+    resource: aws.rest-api
+    description: |
+      API Gateway REST API Resource Name Audit
+    comments: |
+      Retrieve list of all API Gateway REST API Resources that don't have required naming convention
+    mode:
+      type: periodic
+      role: ${c7n_iam_role}
+      schedule: "rate(1 hour)"
+      timeout: 300
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+      - not:
+        - type: value
+          key: "name"
+          value: "^[a-zA-Z]*-[a-zA-Z]*-[0-9]{1,6}-[a-zA-Z0-9].*$"
+          op: regex
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "API Gateway REST APIs that don't have required naming convention"
+        action_desc: |
+            Actions Taken:  Notifiation only.  This is to notify you that that the resources
+            contained in this list are in violation of the current governance policy.

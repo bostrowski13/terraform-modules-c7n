@@ -1,0 +1,36 @@
+policies:
+  - name: cloudwatch-log-group-retention
+    resource: log-group
+    description: |
+      Cloudwatch Log Group Retention Audit
+    comments: |
+      Gets all Cloudwatch Logs Groups to a 14 day retention to keep storage costs low,
+      but allow for a buffer in case Splunk offloading breaks
+    mode:
+      type: cloudtrail
+      role: ${c7n_iam_role}
+      events:
+      - source: logs.amazonaws.com
+        event: PutRetentionPolicy
+        ids: "requestParameters.logGroupName"
+      execution-options:
+        output_dir: ${s3_bucket}
+    filters:
+    - or:
+      - type: value
+        key: retentionInDays
+        op: gt
+        value: 14
+      - retentionInDays: absent
+    actions:
+      - type: notify
+        to:
+          - ${slack_hook_endpoint}
+        transport:
+          type: sqs
+          queue: ${sqs_queue}
+        violation_desc: "Cloudwatch log groups with no retention or rentention over 14 Days"
+        action_desc: |
+          Actions Taken:  Notifiation only.  This is to notify you that the following resources
+          have a NO retention period set, OR have a log retention period over 14 days.
+          Cloud Watch Log Groups should have a retention period of 14 days set.
