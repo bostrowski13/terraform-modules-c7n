@@ -13,10 +13,10 @@ policies:
     filters:
       - not:
         - "tag:Name": "ATagThatNoOneShouldEverUse"
-      - type: value
-        value_type: resource_count
-        op: gt
-        value: 175
+        - type: value
+          value_type: resource_count
+          op: gt
+          value: 175
     actions:
       - type: notify
         to:
